@@ -14,15 +14,16 @@ export interface TreeNode {
 
 const API = "https://api.github.com";
 
-function authHeaders(token?: string | null): HeadersInit | undefined {
-  return token ? { Authorization: `token ${token}` } : undefined;
+function authHeaders(token?: string | null): Record<string, string> {
+  return token ? { Authorization: `token ${token}` } : {};
 }
 
 async function fetchWithBranchFallback(
   buildUrl: (branch: string) => string,
-  token?: string | null
+  token?: string | null,
+  extraHeaders?: Record<string, string>
 ): Promise<Response> {
-  const headers = authHeaders(token);
+  const headers = { ...authHeaders(token), ...extraHeaders };
   const res = await fetch(buildUrl("main"), { headers });
   if (res.ok) return res;
   if (res.status === 404) {
@@ -51,10 +52,19 @@ export async function fetchFileContent(
   path: string,
   token?: string | null
 ): Promise<string> {
+  if (token) {
+    // Use API with Accept: raw to avoid CORS preflight issues on raw.githubusercontent.com
+    const res = await fetchWithBranchFallback(
+      (branch) =>
+        `${API}/repos/${owner}/${repo}/contents/${path}?ref=${branch}`,
+      token,
+      { Accept: "application/vnd.github.raw+json" }
+    );
+    return res.text();
+  }
   const res = await fetchWithBranchFallback(
     (branch) =>
-      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`,
-    token
+      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`
   );
   return res.text();
 }

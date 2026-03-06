@@ -62,7 +62,7 @@ export function useAuth() {
       provider: "github",
       options: {
         scopes: "repo",
-        redirectTo: window.location.origin,
+        redirectTo: window.location.href,
       },
     });
   }
