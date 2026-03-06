@@ -1,65 +1,192 @@
-import Image from "next/image";
+"use client";
+
+import { useRef } from "react";
+import { BookOpen, Loader2, Search, Github } from "lucide-react";
+import { useRepo } from "@/hooks/use-repo";
+import { useScrollDirection } from "@/hooks/use-scroll-direction";
+import FileTree from "@/components/FileTree";
+import MarkdownViewer from "@/components/MarkdownViewer";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarInset,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 
 export default function Home() {
+  const {
+    repoInput, setRepoInput, repo, tree, selectedPath, content,
+    loading, fileLoading, error, expandedPaths,
+    resolveWikilinkFn, loadRepo, loadFile, toggleFolder,
+  } = useRepo();
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const headerVisible = useScrollDirection(scrollRef);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <SidebarProvider>
+      <Sidebar variant="sidebar" collapsible="offcanvas">
+        <SidebarHeader className="p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadRepo(repoInput);
+            }}
+            className="flex gap-2"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+            <Input
+              value={repoInput}
+              onChange={(e) => setRepoInput(e.target.value)}
+              placeholder="owner/repo"
+              className="h-9 text-sm"
+              spellCheck={false}
+              autoComplete="off"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <Button type="submit" size="sm" disabled={loading} className="shrink-0">
+              {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+            </Button>
+          </form>
+          {repo && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+              <Github className="size-3" />
+              <span className="truncate">{repo.owner}/{repo.name}</span>
+            </div>
+          )}
+        </SidebarHeader>
+        <Separator />
+        <SidebarContent>
+          <ScrollArea className="h-full">
+            <SidebarMenu className="p-2">
+              {tree.length > 0 ? (
+                <FileTree
+                  tree={tree}
+                  selectedPath={selectedPath}
+                  onSelect={loadFile}
+                  expandedPaths={expandedPaths}
+                  onToggle={toggleFolder}
+                />
+              ) : !loading && (
+                <div className="px-3 py-8 text-center text-sm text-muted-foreground">
+                  {repo ? "No files found" : "Load a repository to browse"}
+                </div>
+              )}
+              {loading && (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                </div>
+              )}
+            </SidebarMenu>
+          </ScrollArea>
+        </SidebarContent>
+      </Sidebar>
+
+      <SidebarInset className="relative">
+        <header
+          className={`sticky top-0 z-10 flex h-12 items-center gap-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 transition-transform duration-300 ${
+            headerVisible ? "translate-y-0" : "-translate-y-full"
+          }`}
+        >
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="h-5" />
+          <div className="flex items-center gap-2">
+            <BookOpen className="size-4 text-muted-foreground" />
+            <span className="text-sm font-medium tracking-tight">GitMD</span>
+          </div>
+          {selectedPath && (
+            <>
+              <Separator orientation="vertical" className="h-5" />
+              <span className="text-xs text-muted-foreground font-mono truncate">
+                {selectedPath}
+              </span>
+            </>
+          )}
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
+            {error && (
+              <div className="mb-6 p-3 text-sm bg-destructive/10 text-destructive rounded-lg border border-destructive/20">
+                {error}
+              </div>
+            )}
+
+            {fileLoading && (
+              <div className="flex items-center justify-center py-20">
+                <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              </div>
+            )}
+
+            {!fileLoading && content !== null && (
+              <MarkdownViewer
+                content={content}
+                resolveWikilink={resolveWikilinkFn}
+                onNavigate={loadFile}
+              />
+            )}
+
+            {!fileLoading && content === null && !error && !loading && (
+              <EmptyState repo={repo} onLoadExample={(example) => {
+                setRepoInput(example);
+                loadRepo(example);
+              }} />
+            )}
+          </div>
         </div>
-      </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+const EXAMPLE_REPOS = ["obsidianmd/obsidian-help", "vercel/next.js"];
+
+function EmptyState({
+  repo,
+  onLoadExample,
+}: {
+  repo: { owner: string; name: string } | null;
+  onLoadExample: (repo: string) => void;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+      <div className="size-16 rounded-2xl bg-muted flex items-center justify-center">
+        <BookOpen className="size-8 text-muted-foreground" />
+      </div>
+      <div className="space-y-1.5">
+        <h2 className="text-lg font-medium">
+          {repo ? "Select a file" : "Read markdown from GitHub"}
+        </h2>
+        <p className="text-sm text-muted-foreground max-w-sm">
+          {repo
+            ? "Choose a markdown file from the sidebar to start reading."
+            : "Enter a public GitHub repository in the sidebar to browse its markdown files."}
+        </p>
+      </div>
+      {!repo && (
+        <div className="flex flex-wrap gap-2 justify-center mt-2">
+          {EXAMPLE_REPOS.map((example) => (
+            <Button
+              key={example}
+              variant="outline"
+              size="sm"
+              className="font-mono text-xs"
+              onClick={() => onLoadExample(example)}
+            >
+              {example}
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
