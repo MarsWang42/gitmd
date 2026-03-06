@@ -23,12 +23,12 @@ import {
 } from "@/components/ui/sidebar";
 
 export default function Home() {
-  const { user, githubToken, signIn, signOut } = useAuth();
+  const { user, githubToken, loading: authLoading, signIn, signOut } = useAuth();
   const {
     repoInput, setRepoInput, repo, tree, selectedPath, content,
     loading, fileLoading, error, expandedPaths,
     resolveWikilinkFn, loadRepo, loadFile, toggleFolder,
-  } = useRepo(githubToken);
+  } = useRepo(githubToken, authLoading);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerVisible = useScrollDirection(scrollRef);
