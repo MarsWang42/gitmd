@@ -25,7 +25,7 @@ function initExpandedPaths(tree: TreeNode[]): Set<string> {
   return new Set(tree.filter((n) => n.type === "tree").map((n) => n.path));
 }
 
-export function useRepo(githubToken?: string | null) {
+export function useRepo(githubToken?: string | null, authLoading?: boolean) {
   const [repoInput, setRepoInput] = useState("");
   const [repo, setRepo] = useState<{ owner: string; name: string } | null>(null);
   const [tree, setTree] = useState<TreeNode[]>([]);
@@ -117,8 +117,10 @@ export function useRepo(githubToken?: string | null) {
     });
   }, []);
 
-  // Hydrate from URL on mount
+  // Hydrate from URL on mount (wait for auth to finish loading first)
   useEffect(() => {
+    if (authLoading) return;
+
     const params = new URLSearchParams(window.location.search);
     const repoParam = params.get("repo");
     const fileParam = params.get("file");
@@ -128,6 +130,7 @@ export function useRepo(githubToken?: string | null) {
     if (!parsed) return;
 
     setRepoInput(repoParam);
+    setError(null);
     const { owner, name } = parsed;
 
     fetchRepoTree(owner, name, githubToken)
@@ -143,7 +146,7 @@ export function useRepo(githubToken?: string | null) {
       .catch((e) => {
         setError(e instanceof Error ? e.message : "Failed to load repository");
       });
-  }, [applyRepoData, githubToken]);
+  }, [applyRepoData, githubToken, authLoading]);
 
   return {
     repoInput,
