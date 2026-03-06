@@ -14,13 +14,19 @@ export interface TreeNode {
 
 const API = "https://api.github.com";
 
+function authHeaders(token?: string | null): HeadersInit | undefined {
+  return token ? { Authorization: `token ${token}` } : undefined;
+}
+
 async function fetchWithBranchFallback(
-  buildUrl: (branch: string) => string
+  buildUrl: (branch: string) => string,
+  token?: string | null
 ): Promise<Response> {
-  const res = await fetch(buildUrl("main"));
+  const headers = authHeaders(token);
+  const res = await fetch(buildUrl("main"), { headers });
   if (res.ok) return res;
   if (res.status === 404) {
-    const fallback = await fetch(buildUrl("master"));
+    const fallback = await fetch(buildUrl("master"), { headers });
     if (fallback.ok) return fallback;
   }
   throw new Error(`GitHub API error: ${res.status}`);
@@ -28,10 +34,12 @@ async function fetchWithBranchFallback(
 
 export async function fetchRepoTree(
   owner: string,
-  repo: string
+  repo: string,
+  token?: string | null
 ): Promise<TreeItem[]> {
   const res = await fetchWithBranchFallback(
-    (branch) => `${API}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`
+    (branch) => `${API}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`,
+    token
   );
   const data = await res.json();
   return data.tree;
@@ -40,11 +48,13 @@ export async function fetchRepoTree(
 export async function fetchFileContent(
   owner: string,
   repo: string,
-  path: string
+  path: string,
+  token?: string | null
 ): Promise<string> {
   const res = await fetchWithBranchFallback(
     (branch) =>
-      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`
+      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`,
+    token
   );
   return res.text();
 }

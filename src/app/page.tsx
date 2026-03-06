@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef } from "react";
-import { BookOpen, Loader2, Search, Github } from "lucide-react";
+import { BookOpen, Loader2, Search, Github, LogOut } from "lucide-react";
 import { useRepo } from "@/hooks/use-repo";
+import { useAuth } from "@/hooks/use-auth";
 import { useScrollDirection } from "@/hooks/use-scroll-direction";
 import FileTree from "@/components/FileTree";
 import MarkdownViewer from "@/components/MarkdownViewer";
@@ -22,11 +23,12 @@ import {
 } from "@/components/ui/sidebar";
 
 export default function Home() {
+  const { user, githubToken, signIn, signOut } = useAuth();
   const {
     repoInput, setRepoInput, repo, tree, selectedPath, content,
     loading, fileLoading, error, expandedPaths,
     resolveWikilinkFn, loadRepo, loadFile, toggleFolder,
-  } = useRepo();
+  } = useRepo(githubToken);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerVisible = useScrollDirection(scrollRef);
@@ -108,7 +110,26 @@ export default function Home() {
               </span>
             </>
           )}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            {user ? (
+              <div className="flex items-center gap-2">
+                {user.user_metadata?.avatar_url && (
+                  <img
+                    src={user.user_metadata.avatar_url}
+                    alt={user.user_metadata.user_name ?? "avatar"}
+                    className="size-6 rounded-full"
+                  />
+                )}
+                <Button variant="ghost" size="icon" onClick={signOut} className="size-8">
+                  <LogOut className="size-4" />
+                </Button>
+              </div>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={signIn} className="gap-1.5 text-xs">
+                <Github className="size-3.5" />
+                Sign in
+              </Button>
+            )}
             <ThemeToggle />
           </div>
         </header>

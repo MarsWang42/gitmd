@@ -45,6 +45,57 @@ src/
     utils.ts            # shadcn cn() utility
 ```
 
+## GitHub OAuth (optional — for private repos)
+
+GitMD supports GitHub OAuth login via Supabase so you can browse private repositories.
+
+### 1. Create a Supabase project
+
+Go to [supabase.com](https://supabase.com) and create a new project.
+
+### 2. Enable GitHub OAuth provider
+
+In your Supabase dashboard: **Authentication > Providers > GitHub**
+
+- Create a GitHub OAuth App at [github.com/settings/developers](https://github.com/settings/developers)
+- Set the callback URL to `<your-supabase-url>/auth/v1/callback`
+- Copy the Client ID and Client Secret into the Supabase provider settings
+- Under "Scopes", make sure to request `repo` for private repository access
+
+### 3. Create the `github_tokens` table
+
+Run this SQL in the Supabase SQL Editor:
+
+```sql
+create table github_tokens (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  github_token text not null,
+  updated_at timestamptz default now()
+);
+
+alter table github_tokens enable row level security;
+
+create policy "Users can read own token"
+  on github_tokens for select
+  using (auth.uid() = user_id);
+
+create policy "Users can upsert own token"
+  on github_tokens for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can update own token"
+  on github_tokens for update
+  using (auth.uid() = user_id);
+```
+
+### 4. Set environment variables
+
+Copy `.env.local.example` to `.env.local` and fill in your Supabase project URL and API key (the `anon` key for older projects, or the publishable key `sb_publishable_...` for projects created after June 2025). Both are found under **Settings > API Keys**:
+
+```bash
+cp .env.local.example .env.local
+```
+
 ## Deploy
 
 Deploy to Vercel with zero config:

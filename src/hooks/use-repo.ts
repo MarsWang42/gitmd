@@ -25,7 +25,7 @@ function initExpandedPaths(tree: TreeNode[]): Set<string> {
   return new Set(tree.filter((n) => n.type === "tree").map((n) => n.path));
 }
 
-export function useRepo() {
+export function useRepo(githubToken?: string | null) {
   const [repoInput, setRepoInput] = useState("");
   const [repo, setRepo] = useState<{ owner: string; name: string } | null>(null);
   const [tree, setTree] = useState<TreeNode[]>([]);
@@ -69,7 +69,7 @@ export function useRepo() {
       setSelectedPath(null);
 
       try {
-        const items = await fetchRepoTree(owner, name);
+        const items = await fetchRepoTree(owner, name, githubToken);
         applyRepoData(owner, name, items);
         window.history.replaceState(null, "", `?repo=${owner}/${name}`);
       } catch (e) {
@@ -78,7 +78,7 @@ export function useRepo() {
         setLoading(false);
       }
     },
-    [applyRepoData]
+    [applyRepoData, githubToken]
   );
 
   const loadFile = useCallback(
@@ -89,7 +89,7 @@ export function useRepo() {
       setError(null);
 
       try {
-        const text = await fetchFileContent(repo.owner, repo.name, path);
+        const text = await fetchFileContent(repo.owner, repo.name, path, githubToken);
         setContent(text);
         window.history.replaceState(
           null,
@@ -102,7 +102,7 @@ export function useRepo() {
         setFileLoading(false);
       }
     },
-    [repo]
+    [repo, githubToken]
   );
 
   const toggleFolder = useCallback((path: string) => {
@@ -130,11 +130,11 @@ export function useRepo() {
     setRepoInput(repoParam);
     const { owner, name } = parsed;
 
-    fetchRepoTree(owner, name)
+    fetchRepoTree(owner, name, githubToken)
       .then((items) => {
         applyRepoData(owner, name, items);
         if (fileParam) {
-          return fetchFileContent(owner, name, fileParam).then((text) => {
+          return fetchFileContent(owner, name, fileParam, githubToken).then((text) => {
             setContent(text);
             setSelectedPath(fileParam);
           });
@@ -143,7 +143,7 @@ export function useRepo() {
       .catch((e) => {
         setError(e instanceof Error ? e.message : "Failed to load repository");
       });
-  }, [applyRepoData]);
+  }, [applyRepoData, githubToken]);
 
   return {
     repoInput,
